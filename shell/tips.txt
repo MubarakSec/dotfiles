@@ -1,0 +1,48 @@
+tmux: prefix + c opens a new window here
+tmux: prefix + X closes the WHOLE window
+tmux: prefix + Tab returns to your previous window
+tmux: prefix + w lists windows — pick one
+tmux: prefix + s lists sessions — pick one
+tmux: prefix + z zooms a pane fullscreen (repeat to undo)
+tmux: prefix + | splits side by side
+tmux: prefix + - splits top / bottom
+tmux: prefix + [ = vi scroll mode · q exits
+tmux: prefix + r reloads tmux.conf
+tmux: prefix + d detaches — nothing stops
+tmux: prefix + e toggles a yazi sidebar
+tmux: prefix + ? opens the full guide
+tmux: prefix + f fuzzy-opens a file in nvim
+tmux: amber status bar = waiting for your key
+tmux: prefix + D opens the ops dashboard
+tmux: prefix + n / p = next / previous window
+yazi: y at a prompt opens the file manager
+yazi: q quits — your shell follows cwd
+yazi: j / k move · l enter dir · h parent
+yazi: y copy · x cut · p paste
+yazi: Space selects several files at once
+yazi: . toggles hidden files
+yazi: / searches by name
+yazi: z jumps with zoxide
+yazi: ~ prints its full key list
+zoxide: z <name> jumps to best match
+zoxide: zi = pick interactively from list
+fzf: Ctrl+R fuzzy-searches shell history
+fzf: fd <name> finds files fast
+fzf: after cd, press Tab = arrow-key pick
+kitty: Ctrl+Shift+R toggles recording-size font
+kitty: Ctrl+Shift+F searches scrollback
+kitty: Ctrl+Shift++ / - / 0 = font size
+starship: red segment = last command failed
+starship: lock symbol = directory is read-only
+starship: timer shows only if a command ran >1.5s
+lazygit: lg opens it — Space stage · c commit · P push
+lazygit: ? inside lazygit shows every key
+burp: FoxyProxy → 127.0.0.1:8080 · toggle per-tab only while testing
+labs: Mission Control keys 1–9 launch rooms, academy, CyberChef
+obsidian: Ctrl+O jumps to any note by name
+notes: one line per room — what failed, why
+opsec: separate Burp profile from daily browsing
+shell: bg rotates the wallpaper manually
+welcome: drop a .txt into ~/.config/terminal-art to add art
+vpn: thm-vpn toggle = tryhackme on/off (10.112/12 only)
+vpn: prefix + v toggles the TryHackMe tunnel from tmux
