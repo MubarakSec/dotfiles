@@ -10,7 +10,11 @@
 # The tunnel carries ONLY the TryHackMe lab range (10.112/12) — your own
 # internet traffic is never routed through it.
 
-OVPN="${THM_OVPN:-$HOME/Security/vpn/thm/eu-central-1-mobarkm919-premium.ovpn}"
+OVPN="${THM_OVPN:-}"
+if [ -z "$OVPN" ] && [ -d "$HOME/Security/vpn/thm" ]; then
+    OVPN=$(find "$HOME/Security/vpn/thm" -maxdepth 1 -name '*.ovpn' -print -quit 2>/dev/null)
+fi
+OVPN="${OVPN:-$HOME/Security/vpn/thm/thm.ovpn}"
 PIDFILE="$HOME/.cache/thm-vpn.pid"
 LOGFILE="$HOME/.cache/thm-vpn.log"
 
