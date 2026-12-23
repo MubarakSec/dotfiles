@@ -207,7 +207,7 @@ install_dotfiles() {
   if [[ $CONFIG_ONLY -eq 0 ]]; then
     # Use HTTPS for submodules even if .gitmodules says SSH, so a fresh clone
     # works without keys. Push access is unaffected.
-    git -C "$DOTFILES" -c url."https://github.com/".insteadOf="git@github.com:" \
+    git -C "$DOTFILES" -c 'url.https://github.com/.insteadOf=git@github.com:' \
       submodule update --init --recursive \
       || warn "submodule update failed; check access to the nvim config repo"
   fi
@@ -258,6 +258,7 @@ install_shell() {
 
   if ! grep -qF "$marker" "$bashrc" 2>/dev/null; then
     log "adding Purple Ops block to $bashrc"
+    # shellcheck disable=SC2016
     {
       printf '\n%s\n' "$marker"
       printf 'export DOTFILES="${DOTFILES:-%s}"\n' "$DOTFILES"
@@ -271,6 +272,7 @@ install_shell() {
 
   if ! grep -qF "$marker" "$zshrc" 2>/dev/null; then
     log "adding Purple Ops block to $zshrc"
+    # shellcheck disable=SC2016
     {
       printf '\n%s\n' "$marker"
       printf 'export DOTFILES="${DOTFILES:-%s}"\n' "$DOTFILES"

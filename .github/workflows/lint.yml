@@ -17,7 +17,7 @@ jobs:
         run: bash -n scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
 
       - name: Shellcheck
-        run: shellcheck scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
+        run: shellcheck -x scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
 
       - name: Python syntax
         run: python3 -m py_compile kitty/font_size_toggle.py
@@ -35,6 +35,8 @@ jobs:
           HOME: ${{ runner.temp }}/home
           DOTFILES: ${{ github.workspace }}
         run: |
+          set -e
+          trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
           mkdir -p "$HOME"
           bash scripts/bootstrap.sh --config-only
           bash scripts/bootstrap.sh --config-only

@@ -55,7 +55,9 @@ case "${1:-status}" in
         --pull-filter ignore "mssfix" --auth-retry nointeract --verb 3
       # log ends up root:600 — hand the group a read bit for convenience
       sleep 2
-      sudo chown root:mobta "$LOGFILE" 2>/dev/null && sudo chmod 640 "$LOGFILE" 2>/dev/null || true
+      if sudo chown "root:$(id -gn)" "$LOGFILE" 2>/dev/null; then
+        sudo chmod 640 "$LOGFILE" 2>/dev/null || true
+      fi
       sleep 3
       status
     else
@@ -66,7 +68,9 @@ case "${1:-status}" in
     ;;
   down)
     if [ -f "$PIDFILE" ]; then
-      sudo kill "$(cat "$PIDFILE")" 2>/dev/null && rm -f "$PIDFILE" || true
+      if sudo kill "$(cat "$PIDFILE")" 2>/dev/null; then
+        rm -f "$PIDFILE"
+      fi
     fi
     sudo pkill -f "openvpn .*${OVPN}" 2>/dev/null || true
     sleep 1
