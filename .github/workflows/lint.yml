@@ -24,3 +24,23 @@ jobs:
 
       - name: tmux config parses
         run: tmux -L ci -f tmux/tmux.conf start-server \; kill-server
+
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Config-only bootstrap (twice, clean HOME)
+        env:
+          HOME: ${{ runner.temp }}/home
+          DOTFILES: ${{ github.workspace }}
+        run: |
+          mkdir -p "$HOME"
+          bash scripts/bootstrap.sh --config-only
+          bash scripts/bootstrap.sh --config-only
+          test -L "$HOME/.config/tmux"
+          test -x "$HOME/.local/bin/ops-run"
+          test -x "$HOME/.local/bin/ops-shell"
+          test -f "$HOME/.config/shell/welcome.zsh"
+          grep -q 'purple-ops' "$HOME/.bashrc"
+          grep -q 'purple-ops' "$HOME/.zshrc"

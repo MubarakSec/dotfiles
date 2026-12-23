@@ -1,7 +1,8 @@
 # Purple Ops dotfiles
 
 Terminal-first workstation config for Kitty, tmux, Neovim, Yazi, lazygit,
-cmus, starship and bash. One palette, one keymap language, no wasted pixels.
+cmus, starship, bash and zsh. One palette, one keymap language, no wasted
+pixels.
 
 ## Layout
 
@@ -10,13 +11,16 @@ cmus, starship and bash. One palette, one keymap language, no wasted pixels.
 | `kitty/` | `~/.config/kitty` | Terminal, font toggle kitten |
 | `tmux/` | `~/.config/tmux` | Workspace, workbench binds, `OPS.md` guide |
 | `nvim` | `~/.config/nvim` | Submodule: [MubarakSec/nvim-config](https://github.com/MubarakSec/nvim-config) |
-| `yazi/` | `~/.config/yazi` | File manager theme/keymap |
+| `yazi/` | `~/.config/yazi` | File manager theme/keymap/plugin |
 | `lazygit/` | `~/.config/lazygit` | Git TUI theme |
 | `cmus/` | `~/.config/cmus` | Music player theme |
 | `starship.toml` | `~/.config/starship.toml` | Prompt |
-| `shell/` | `~/.config/shell` | `purple-ops.bash` + `bashrc.example` |
-| `scripts/` | not linked | `bootstrap.sh`, helper scripts |
-| `scripts/bin/` | `~/.local/bin` | Small launchers installed by bootstrap |
+| `shell/` | `~/.config/shell` | `purple-ops.bash`, `welcome.zsh`, `tips.txt`, `bashrc.example` |
+| `terminal-art/` | `~/.config/terminal-art` | Shell welcome art rotation |
+| `environment.d/` | `~/.config/environment.d` | Login environment (Qt, GTK) |
+| `mpv/` | `~/.config/mpv` | Video player defaults |
+| `scripts/` | not linked | `bootstrap.sh`, `versions.env`, helper scripts |
+| `scripts/bin/` | `~/.local/bin` | tmux/Kitty workbench helpers |
 
 The repo is **not** meant to be cloned directly over `~/.config`. Bootstrap
 clones it to `~/.dotfiles` and symlinks each top-level config into
@@ -29,34 +33,59 @@ git clone https://github.com/MubarakSec/dotfiles.git ~/.dotfiles
 ~/.dotfiles/scripts/bootstrap.sh
 ```
 
-Options: `--no-packages` (skip apt), `--no-nvim` (skip LSP/Treesitter setup).
-Override locations with `DOTFILES=...` and `REPO_URL=...`.
-Set `GITHUB_TOKEN` to avoid GitHub API rate limits.
+Options:
 
-After it finishes, open a new shell (`exec bash -l`).
+| Flag | Effect |
+|---|---|
+| `--no-packages` | Skip apt and fonts |
+| `--no-nvim` | Skip LSP/Treesitter setup |
+| `--config-only` | Only link configs, install helpers and write shell blocks |
+
+Override locations with `DOTFILES=...` and `REPO_URL=...`. Tool versions are
+pinned in `scripts/versions.env`; override a single one from the environment
+for a one-off install. After it finishes, open a new shell
+(`exec bash -l` or `exec zsh -l`).
 
 ### Dependencies
 
 Installed by the script: curl, git, build tools, ripgrep, fd, fzf, eza, bat,
-zoxide, Kitty, tmux, btop, cmus, Neovim, Node (nvm), Go, Rust, starship,
-lazygit, Yazi, ble.sh, TPM.
+zoxide, Kitty, tmux, btop, cmus, zsh, wl-clipboard, openvpn, glow, Noto
+fonts, JetBrainsMono Nerd Font, Neovim, Node (nvm), Go, Rust, starship,
+lazygit, Yazi, ble.sh.
 
-Not installed by the script (they come from the desktop environment):
-`glow`, `wl-copy`, `ptyxis`, `ss`.
+Not installed: `ptyxis` (Arabic-terminal helper, guarded), `gsettings`/GNOME
+for parts of the ops dashboard.
+
+## Reproducibility
+
+What is pinned:
+
+- Every downloaded tool has an exact version in `scripts/versions.env`.
+- The Neovim config is a submodule commit.
+- Yazi's `smart-enter` plugin is vendored.
+- Bootstrap is idempotent: CI runs `--config-only` twice on a clean HOME.
+- Configs are linted (`bash -n`, shellcheck, Python syntax, tmux parse).
+
+Known limits:
+
+- apt package versions come from the distro, not this repo.
+- Neovim plugins/LSPs and npm globals install from their own upstream
+  lockfiles at setup time.
+- Machine-specific pieces stay local: Yazi's personal `g-*` shortcuts, the
+  TryHackMe `.ovpn` profile (`THM_OVPN`), display config.
+- Release assets are pinned by version, not checksum.
 
 ## Helper scripts
 
-The tmux workbench helpers live in `scripts/bin/` and are installed to
-`~/.local/bin` by bootstrap:
+`scripts/bin/` (installed to `~/.local/bin`):
 
 `kitty-workspace`, `tmux-fuzzy-open`, `tmux-lazygit`, `tmux-explorer-toggle`,
-`tmux-explorer-pane`, `ops-dashboard`, `thm-vpn`, plus `ops-run` and
-`ops-shell`.
+`tmux-explorer-pane`, `ops-dashboard`, `thm-vpn`, plus `ops-run`
+(missing-helper feedback) and `ops-shell` (Kitty shell with fallback).
 
-`thm-vpn` reads a TryHackMe OpenVPN profile from
-`~/Security/vpn/thm/*.ovpn` (override with `THM_OVPN`) and needs `openvpn`.
-Credentials stay in the `.ovpn` file outside this repo. `ops-run` prints a
-clear error if a helper is missing instead of failing silently.
+`thm-vpn` finds the first `*.ovpn` under `~/Security/vpn/thm/` (override with
+`THM_OVPN`) and needs `openvpn`. Credentials stay in that `.ovpn` file
+outside this repo.
 
 ## Keybindings
 
@@ -68,11 +97,12 @@ clear error if a helper is missing instead of failing silently.
 
 ## Validating changes
 
-CI runs `bash -n`, `shellcheck`, Python syntax checks and a tmux config parse
-on every push (`.github/workflows/lint.yml`). Locally:
+CI (`.github/workflows/lint.yml`) runs the linters and a two-pass
+`--config-only` bootstrap on a clean HOME. Locally:
 
 ```bash
 bash -n scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/*
 python3 -m py_compile kitty/font_size_toggle.py
 tmux -L ci -f tmux/tmux.conf start-server \; kill-server
+HOME=$(mktemp -d) DOTFILES=$PWD bash scripts/bootstrap.sh --config-only
 ```
