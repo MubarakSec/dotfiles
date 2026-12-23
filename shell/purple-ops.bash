@@ -108,25 +108,44 @@ keys() {
     cat << 'EOF' | bat --paging=never --language=markdown --plain
 # 🟣 Purple Ops Desktop Shortcuts
 
-## Window Management (1-Letter Mnemonics)
-  Super + Q        Quit / Close active window
-  Super + F        Fullscreen / Toggle maximize
-  Super + T        Tile / Auto-tile all windows into grid
-  Super + C        Center active floating window
-  Super + Y        Pin window always on top (Sticky)
+## Windows
+  Super + Q          Close the active window
+  Super + H          Minimize
+  Super + F          Maximize / restore
+  Super + T          Auto-tile all windows
+  Super + C          Center the window
+  Super + Y          Toggle always-on-top
+  Super + Alt + R    Restore the last tiled layout
 
-## Snapping (Arrow Snapping)
-  Super + ← / →    Snap Left / Right Half
-  Then Super + ↑   Push to Top Corner (Top-Left / Top-Right)
-  Then Super + ↓   Push to Bottom Corner (Bottom-Left / Bottom-Right)
-  Super + ↑ / ↓    Maximize / Restore window size
+## Tiling
+  Super + ← / →      Snap left / right half
+  Super + Alt + ↑/↓  Snap top / bottom half
+  Super + Alt + U/I  Top-left / top-right quarter
+  Super + Alt + J/K  Bottom-left / bottom-right quarter
+  Super + Alt + 1..3 Activate saved layout
 
-## System & Tools
-  Super + K        Launch Kitty Terminal
-  Super + V        Clipboard History Manager
-  Super + B        Toggle Top Bar (Bar)
-  Super + P        Display Switcher (Mirror / Extend)
-  Super + /        Show GUI Shortcuts HUD
-  music            Launch cmus terminal music player
+## Workspaces & Displays
+  Super + PgUp/PgDn  Previous / next workspace
+  Super + Home/End   First / last workspace
+  Super + Alt + ←/→  Move to workspace left / right
+  Super + Shift + ←/→ Move window to the other monitor
+  Super + P          Display switcher
+
+## System
+  Super + Return     Terminal (Kitty)
+  Super + K          Terminal (alternate binding)
+  Super + S          Quick settings
+  Super + V          Clipboard history
+  Super + M          Notifications
+  Super + N          Focus the active notification
+  Super + B          Toggle the top bar
+  Super + D          App menu / grid
+  Super + Space      Switch input source (US / Arabic)
+  Super + L          Lock the screen
+  Super + /          This shortcuts HUD
+
+## Terminal
+  Ctrl + Space       tmux prefix (Ctrl + b backup)
+  music              Launch cmus
 EOF
 }

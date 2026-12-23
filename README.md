@@ -26,6 +26,9 @@ The repo is **not** meant to be cloned directly over `~/.config`. Bootstrap
 clones it to `~/.dotfiles` and symlinks each top-level config into
 `~/.config`, backing up anything already there.
 
+GNOME/desktop settings live in the companion repo
+[MubarakSec/purple-ops-desktop](https://github.com/MubarakSec/purple-ops-desktop).
+
 ## Install
 
 ```bash
