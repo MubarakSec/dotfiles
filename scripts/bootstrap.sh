@@ -242,6 +242,15 @@ install_helpers() {
   done
 }
 
+rebuild_bat_cache() {
+  # bat caches theme metadata; a new .tmTheme is invisible until this runs.
+  if have bat; then
+    bat cache --build >/dev/null 2>&1 || true
+  elif have batcat; then
+    batcat cache --build >/dev/null 2>&1 || true
+  fi
+}
+
 check_helpers() {
   local name missing=()
   for name in kitty-workspace tmux-fuzzy-open tmux-lazygit tmux-explorer-toggle tmux-explorer-pane ops-dashboard thm-vpn; do
@@ -316,6 +325,7 @@ fi
 install_dotfiles
 link_configs
 install_helpers
+rebuild_bat_cache
 check_helpers
 install_shell
 [[ $SETUP_NVIM -eq 1 ]] && setup_nvim
