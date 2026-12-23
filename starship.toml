@@ -4,7 +4,7 @@ scan_timeout = 30
 add_newline = true
 palette = "purple_ops"
 format = """
-$os$username$hostname$directory$git_branch$git_status$fill$sudo$status$cmd_duration$jobs$memory_usage$battery$time
+$os$username$hostname$directory$git_branch$git_status$python$nodejs$rust$golang$docker_context$fill$sudo$status$cmd_duration$jobs$memory_usage$battery$time
 $line_break$character"""
 
 [palettes.purple_ops]
