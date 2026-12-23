@@ -1,7 +1,5 @@
-[[plugin.deps]]
-use = "yazi-rs/plugins:smart-enter"
-rev = "bbac5e7"
-hash = "187cc58ba7ac3befd49c342129e6f1b6"
-
-[flavor]
-deps = []
+# Plugin dependencies are vendored under plugins/ so the config works offline.
+# If you switch to `ya pkg install` management, declare them here instead, e.g.:
+# [[plugin.deps]]
+# use = "yazi-rs/plugins:smart-enter"
+# rev = "bbac5e7"

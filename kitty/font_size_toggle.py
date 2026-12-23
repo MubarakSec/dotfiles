@@ -1,4 +1,5 @@
-from kitty.fast_data_types import get_options
+from kittens.tui.handler import result_handler
+from kitty.fast_data_types import get_options, global_font_size
 
 
 def main(args):
@@ -7,11 +8,9 @@ def main(args):
 
 @result_handler(no_ui=True)
 def handle_result(args, result, target_window_id, boss):
-    w = boss.window_for_id(target_window_id)
-    if w is None:
-        return
     target = float(result)
-    if abs(w.screen.font_size - target) > 0.25:
-        w.change_font_size(target)
+    # Toggle between the requested size and the configured default.
+    if abs(global_font_size() - target) > 0.25:
+        boss.set_font_size(target)
     else:
-        w.change_font_size(get_options().font_size)
+        boss.set_font_size(get_options().font_size)

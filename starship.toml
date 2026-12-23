@@ -86,12 +86,6 @@ format = "[$symbol$percentage]($style) "
 threshold = 20
 style = "bold pink"
 
-[time]
-disabled = true
-time_format = "%H:%M"
-style = "muted"
-format = "[ $time]($style)"
-
 [character]
 success_symbol = "[❯](bold green)"
 error_symbol = "[❯](bold pink)"
