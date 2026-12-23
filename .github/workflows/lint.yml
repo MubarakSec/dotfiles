@@ -33,16 +33,21 @@ jobs:
       - name: Config-only bootstrap (twice, clean HOME)
         env:
           HOME: ${{ runner.temp }}/home
+          XDG_CONFIG_HOME: ${{ runner.temp }}/home/.config
           DOTFILES: ${{ github.workspace }}
         run: |
           set -e
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
-          mkdir -p "$HOME"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
           bash scripts/bootstrap.sh --config-only
           bash scripts/bootstrap.sh --config-only
-          test -L "$HOME/.config/tmux"
+          if [ ! -L "$XDG_CONFIG_HOME/tmux" ]; then
+            echo "::error::tmux not linked; HOME=$HOME XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
+            ls -la "$XDG_CONFIG_HOME" || true
+            exit 1
+          fi
           test -x "$HOME/.local/bin/ops-run"
           test -x "$HOME/.local/bin/ops-shell"
-          test -f "$HOME/.config/shell/welcome.zsh"
+          test -f "$XDG_CONFIG_HOME/shell/welcome.zsh"
           grep -q 'purple-ops' "$HOME/.bashrc"
           grep -q 'purple-ops' "$HOME/.zshrc"
