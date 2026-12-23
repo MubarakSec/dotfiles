@@ -1,0 +1,9 @@
+# Purple Ops bashrc block.
+# scripts/bootstrap.sh appends this automatically; add it by hand otherwise.
+# >>> purple-ops >>>
+export DOTFILES="${DOTFILES:-$HOME/.dotfiles}"
+[[ -d "$HOME/.local/go/bin" ]] && PATH="$HOME/.local/go/bin:$PATH"
+[[ -f "$DOTFILES/shell/purple-ops.bash" ]] && source "$DOTFILES/shell/purple-ops.bash"
+command -v starship >/dev/null 2>&1 && eval "$(starship init bash)"
+[[ -f "$HOME/.local/share/blesh/ble.sh" && -z "${BLE_VERSION-}" ]] && source "$HOME/.local/share/blesh/ble.sh"
+# <<< purple-ops <<<
