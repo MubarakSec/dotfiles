@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Kitty's default shell. Attach the workspace when it is installed, otherwise
+# fall back to a normal shell so Kitty always starts.
+set -u
+
+workspace="$HOME/.local/bin/kitty-workspace"
+if [[ -x $workspace ]]; then
+    exec "$workspace" "$@"
+fi
+exec "${SHELL:-/bin/bash}" "$@"

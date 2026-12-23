@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run a Purple Ops helper from ~/.local/bin, with a useful error when absent.
+# Usage: ops-run <helper-name> [args...]
+set -u
+
+if [[ $# -lt 1 ]]; then
+    echo "usage: ops-run <helper-name> [args...]" >&2
+    exit 2
+fi
+
+helper=$1
+shift
+exe="$HOME/.local/bin/$helper"
+
+if [[ -x $exe ]]; then
+    exec "$exe" "$@"
+fi
+
+msg="$helper is not installed (expected at $exe)"
+if [[ -n ${TMUX-} ]] && command -v tmux >/dev/null 2>&1; then
+    tmux display-message "$msg"
+else
+    echo "$msg" >&2
+fi
+exit 127

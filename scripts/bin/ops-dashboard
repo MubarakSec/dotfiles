@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Purple Ops — prefix + D dashboard. Local info only; public IP optional (2s).
+purple() { printf '\033[38;5;141m%s\033[0m\n' "$*"; }
+green()  { printf '\033[38;5;114m%s\033[0m\n' "$*"; }
+red()    { printf '\033[38;5;203m%s\033[0m\n' "$*"; }
+cyan()   { printf '\033[38;5;123m%s\033[0m\n' "$*"; }
+dim()    { printf '\033[38;5;245m%s\033[0m\n' "$*"; }
+
+clear 2>/dev/null || printf '\033[2J\033[H'
+purple "  ── PURPLE OPS · O P S   D A S H B O A R D ─────────────"
+echo
+cyan  "  $(date '+%A, %d %B %Y · %H:%M:%S')"
+dim   "  uptime: $(uptime -p 2>/dev/null | sed 's/^up //')"
+dim   "  dir:    $PWD"
+echo
+
+# ── TryHackMe / VPN status ──────────────────────────────────────────
+if ip -brief link show type ovpn 2>/dev/null | grep -q .; then
+  vpn_if=$(ip -brief link show type ovpn 2>/dev/null | awk '{print $1}' | head -1)
+  vpn_ip=$(ip -brief -4 addr show dev "$vpn_if" 2>/dev/null | awk '{print $3}' | cut -d/ -f1)
+  if ip route show 10.112.0.0/12 2>/dev/null | grep -q .; then
+    green "  VPN    ● connected — $vpn_if ($vpn_ip) · THM lab range"
+  else
+    green "  VPN    ● connected — $vpn_if ($vpn_ip)"
+  fi
+else
+  red   "  VPN    ○ not connected — run: thm-vpn up -d"
+fi
+
+# ── Public IP (optional, fails silent) ──────────────────────────────
+pubip=$(curl -s --max-time 2 https://api.ipify.org 2>/dev/null | tr -d ' \n')
+[ -z "$pubip" ] && pubip=$(curl -s --max-time 2 https://ifconfig.me 2>/dev/null | tr -d ' \n')
+if [ -n "$pubip" ]; then
+  dim "  public IP: $pubip"
+else
+  dim "  public IP: (offline or blocked)"
+fi
+
+echo
+purple "  ── tmux sessions ─────────────────"
+tmux list-sessions 2>/dev/null | sed 's/^/  /' || dim "  (none)"
+echo
+wp=$(gsettings get org.gnome.desktop.background picture-uri-dark 2>/dev/null | tr -d "'" | sed 's|file://||')
+[ -n "$wp" ] && dim "  wallpaper: $(basename "$wp")"
+echo
+dim   "  super+k kitty · super+2 firefox · super+/ shortcuts HUD"
+echo
