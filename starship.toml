@@ -20,7 +20,7 @@ pink = "#ff5c8a"
 [os]
 disabled = false
 style = "bold purple"
-format = "[$symbol]($style) "
+format = "[◈]($style) "
 
 [username]
 show_always = false
@@ -107,7 +107,7 @@ format = "[ $time]($style)"
 [python]
 symbol = " "
 style = "bold amber"
-format = "[$symbol$version]($style) "
+format = "[$symbol($virtualenv )($version)]($style) "
 detect_files = ["pyproject.toml", "requirements.txt", ".python-version", "setup.py", "Pipfile"]
 
 [nodejs]
