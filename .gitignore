@@ -1,5 +1,6 @@
 # Generated / state
 *.bak
+*.bak-*
 *.swp
 *.swo
 *~
@@ -7,6 +8,17 @@ __pycache__
 node_modules
 .git
 .DS_Store
+
+# Installed by TPM (scripts/bootstrap.sh)
+tmux/plugins/
+
+# cmus runtime state
+/cmus/autosave
+/cmus/cache
+/cmus/command-history
+/cmus/lib.pl
+/cmus/playlists/
+/cmus/search-history
 
 # Don't accidentally add user dotfiles we don't control
 /BraveSoftware

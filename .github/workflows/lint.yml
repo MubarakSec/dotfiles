@@ -1,0 +1,26 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Shell syntax
+        run: bash -n scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
+
+      - name: Shellcheck
+        run: shellcheck scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
+
+      - name: Python syntax
+        run: python3 -m py_compile kitty/font_size_toggle.py
+
+      - name: tmux config parses
+        run: tmux -L ci -f tmux/tmux.conf start-server \; kill-server
