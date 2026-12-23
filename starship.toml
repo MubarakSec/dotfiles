@@ -1,8 +1,11 @@
 # Purple Ops prompt — show context and state, not decoration.
 command_timeout = 2000
+scan_timeout = 30
 add_newline = true
 palette = "purple_ops"
-format = "$username$hostname$directory$git_branch$git_status$fill$sudo$status$cmd_duration$jobs$memory_usage$battery$line_break$character"
+format = """
+$os$username$hostname$directory$git_branch$git_status$fill$sudo$status$cmd_duration$jobs$memory_usage$battery$time
+$line_break$character"""
 
 [palettes.purple_ops]
 text = "#e8e3f3"
@@ -13,6 +16,11 @@ cyan = "#61e2ff"
 green = "#6ee7b7"
 amber = "#ffd580"
 pink = "#ff5c8a"
+
+[os]
+disabled = false
+style = "bold purple"
+format = "[$symbol]($style) "
 
 [username]
 show_always = false
@@ -27,14 +35,15 @@ format = "[@$hostname]($style) "
 
 [directory]
 style = "bold purple_bright"
-read_only = " "
+read_only = " "
 read_only_style = "bold pink"
 truncation_length = 4
+truncation_symbol = "…/"
 truncate_to_repo = false
-format = "[$path]($style)[$read_only]($read_only_style) "
+format = "[ $path]($style)[$read_only]($read_only_style) "
 
 [git_branch]
-symbol = " "
+symbol = " "
 style = "bold purple"
 format = "[$symbol$branch(:$remote_branch)]($style) "
 
@@ -42,49 +51,90 @@ format = "[$symbol$branch(:$remote_branch)]($style) "
 style = "bold pink"
 format = "([$all_status$ahead_behind]($style) )"
 
+[git_metrics]
+disabled = true
+
 [fill]
 symbol = " "
 
 [cmd_duration]
 min_time = 1500
 style = "amber"
-format = "[󱎫 $duration]($style) "
+format = "[ $duration]($style) "
 
 [jobs]
-symbol = "󰒋 "
+symbol = " "
 style = "bold cyan"
 format = "[$symbol$number]($style) "
 
 [sudo]
 disabled = false
-symbol = "󰌾 "
+symbol = " "
 style = "bold amber"
 format = "[$symbol]($style)"
 
 [status]
 disabled = false
-symbol = "󰅚 "
+symbol = " "
 style = "bold pink"
 format = "[$symbol$status]($style) "
 
 [memory_usage]
 disabled = false
 threshold = 85
-symbol = "󰍛 "
+symbol = " "
 style = "bold pink"
 format = "[$symbol${ram_pct}]($style) "
 
 [battery]
-full_symbol = "󰁹 "
-charging_symbol = "󰂄 "
-discharging_symbol = "󰁻 "
-unknown_symbol = "󰂑 "
-empty_symbol = "󰂎 "
+full_symbol = " "
+charging_symbol = " "
+discharging_symbol = " "
+unknown_symbol = " "
+empty_symbol = " "
 format = "[$symbol$percentage]($style) "
 
 [[battery.display]]
 threshold = 20
 style = "bold pink"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "muted"
+format = "[ $time]($style)"
+
+[python]
+symbol = " "
+style = "bold amber"
+format = "[$symbol$version]($style) "
+detect_files = ["pyproject.toml", "requirements.txt", ".python-version", "setup.py", "Pipfile"]
+
+[nodejs]
+symbol = " "
+style = "bold green"
+format = "[$symbol$version]($style) "
+detect_files = ["package.json", ".nvmrc"]
+
+[rust]
+symbol = " "
+style = "bold pink"
+format = "[$symbol$version]($style) "
+detect_files = ["Cargo.toml"]
+
+[golang]
+symbol = " "
+style = "bold cyan"
+format = "[$symbol$version]($style) "
+detect_files = ["go.mod"]
+
+[docker_context]
+symbol = " "
+style = "bold cyan"
+format = "[$symbol$context]($style) "
+
+[line_break]
+disabled = false
 
 [character]
 success_symbol = "[❯](bold green)"

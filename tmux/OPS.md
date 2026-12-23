@@ -122,7 +122,9 @@ were viewing.
 - `zi` interactively chooses a directory.
 - `ll` shows a detailed Git-aware listing.
 - `lt` shows a two-level directory tree.
-- `b file` previews a file with syntax highlighting.
+- `b file` previews a file with syntax highlighting (`bat` + the Purple Ops
+  syntax theme).
+- `fetch` prints a fast Purple Ops system summary.
 - `ports` and `listening` show local network listeners.
 
 The status bar turns amber while tmux is waiting for an action after the prefix.

@@ -15,6 +15,7 @@ pixels.
 | `lazygit/` | `~/.config/lazygit` | Git TUI theme |
 | `cmus/` | `~/.config/cmus` | Music player theme |
 | `starship.toml` | `~/.config/starship.toml` | Prompt |
+| `bat/` | `~/.config/bat` | Syntax-highlighting theme for `bat`/man/fzf previews |
 | `shell/` | `~/.config/shell` | `purple-ops.bash`, `welcome.zsh`, `tips.txt`, `bashrc.example` |
 | `terminal-art/` | `~/.config/terminal-art` | Shell welcome art rotation |
 | `environment.d/` | `~/.config/environment.d` | Login environment (Qt, GTK) |
@@ -83,8 +84,9 @@ Known limits:
 `scripts/bin/` (installed to `~/.local/bin`):
 
 `kitty-workspace`, `tmux-fuzzy-open`, `tmux-lazygit`, `tmux-explorer-toggle`,
-`tmux-explorer-pane`, `ops-dashboard`, `thm-vpn`, plus `ops-run`
-(missing-helper feedback) and `ops-shell` (Kitty shell with fallback).
+`tmux-explorer-pane`, `ops-dashboard`, `thm-vpn`, `opsfetch` (system summary),
+plus `ops-run` (missing-helper feedback) and `ops-shell` (Kitty shell with
+fallback).
 
 `thm-vpn` finds the first `*.ovpn` under `~/Security/vpn/thm/` (override with
 `THM_OVPN`) and needs `openvpn`. Credentials stay in that `.ovpn` file

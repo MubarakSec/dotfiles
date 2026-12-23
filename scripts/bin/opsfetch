@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Purple Ops system summary. Bash + /proc only, no external fetcher.
+set -u
+
+P='\033[38;2;162;119;255m'   # purple
+PB='\033[38;2;192;153;255m'  # bright purple
+T='\033[38;2;232;227;243m'   # text
+R='\033[0m'
+
+art="${DOTFILES:-$HOME/.config}/terminal-art/purple-ops.txt"
+if [[ ${OPS_FETCH_ART:-1} != 0 && -f $art ]]; then
+    cat -- "$art"
+else
+    printf '%b\n' "${P}  ◈  P U R P L E   O P S${R}"
+fi
+
+read_os() {
+    # shellcheck disable=SC1091
+    . /etc/os-release 2>/dev/null || true
+    printf '%s' "${PRETTY_NAME:-Linux}"
+}
+
+host=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || echo unknown)
+os=$(read_os)
+kernel=$(uname -r)
+uptime=$(awk '{s=int($1); d=int(s/86400); h=int((s%86400)/3600); m=int((s%3600)/60);
+    if (d) printf "%dd ", d; if (h) printf "%dh ", h; printf "%dm", m}' /proc/uptime 2>/dev/null)
+cpu=$(awk -F': ' '/model name/{print $2; exit}' /proc/cpuinfo 2>/dev/null)
+[[ -n $cpu ]] || cpu=$(uname -m)
+mem=$(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2}
+    END{printf "%.1f/%.1f GiB", (t-a)/1048576, t/1048576}' /proc/meminfo 2>/dev/null)
+disk=$(df -h / 2>/dev/null | awk 'NR==2{printf "%s/%s", $3, $2}')
+ip=$(hostname -I 2>/dev/null | awk '{print $1}')
+shell_name=$(basename "${SHELL:-bash}")
+term=${TERM_PROGRAM:-${TERM:-unknown}}
+
+line() {
+    printf '%b %b%-8s%b %b%s%b\n' "$P" "$PB" "$1" "$R" "$T" "$2" "$R"
+}
+
+printf '\n'
+line user "$(whoami)@$host"
+line os "$os"
+line kernel "$kernel"
+line uptime "${uptime:-?}"
+line cpu "$cpu"
+line memory "${mem:-?}"
+line 'disk /' "${disk:-?}"
+line ip "${ip:-offline}"
+line shell "$shell_name"
+line term "$term"
+printf '\n'
