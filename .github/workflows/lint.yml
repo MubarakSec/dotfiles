@@ -10,44 +10,110 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install shellcheck
-        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Install shellcheck and tmux
+        run: sudo apt-get update && sudo apt-get install -y shellcheck tmux
 
       - name: Shell syntax
-        run: bash -n scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
+        run: |
+          bash -n scripts/bootstrap.sh shell/purple-ops.bash shell/bashrc.example
+          for f in scripts/bin/*; do bash -n "$f"; done
 
       - name: Shellcheck
-        run: shellcheck -x scripts/bootstrap.sh shell/purple-ops.bash scripts/bin/ops-run scripts/bin/ops-shell
+        run: |
+          shellcheck -x scripts/bootstrap.sh shell/purple-ops.bash
+          for f in scripts/bin/*; do shellcheck -x "$f"; done
 
       - name: Python syntax
         run: python3 -m py_compile kitty/font_size_toggle.py
 
-      - name: tmux config parses
-        run: tmux -L ci -f tmux/tmux.conf start-server \; kill-server
+      - name: tmux config parses cleanly
+        run: |
+          out=$(tmux -L ci -f tmux/tmux.conf start-server \; kill-server 2>&1 || true)
+          if [ -n "$out" ]; then
+            printf '%s\n' "$out" >&2
+            exit 1
+          fi
+
+      - name: Pinned download URLs resolve (amd64 + arm64)
+        run: |
+          set -euo pipefail
+          source scripts/versions.env
+          urls=(
+            "https://github.com/neovim/neovim/releases/download/$NVIM_VERSION/nvim-linux-x86_64.tar.gz"
+            "https://github.com/neovim/neovim/releases/download/$NVIM_VERSION/nvim-linux-arm64.tar.gz"
+            "https://github.com/starship/starship/releases/download/$STARSHIP_VERSION/starship-x86_64-unknown-linux-musl.tar.gz"
+            "https://github.com/starship/starship/releases/download/$STARSHIP_VERSION/starship-aarch64-unknown-linux-musl.tar.gz"
+            "https://github.com/jesseduffield/lazygit/releases/download/$LAZYGIT_VERSION/lazygit_${LAZYGIT_VERSION#v}_Linux_x86_64.tar.gz"
+            "https://github.com/jesseduffield/lazygit/releases/download/$LAZYGIT_VERSION/lazygit_${LAZYGIT_VERSION#v}_Linux_arm64.tar.gz"
+            "https://github.com/sxyazi/yazi/releases/download/$YAZI_VERSION/yazi-x86_64-unknown-linux-gnu.zip"
+            "https://github.com/sxyazi/yazi/releases/download/$YAZI_VERSION/yazi-aarch64-unknown-linux-gnu.zip"
+            "https://github.com/ryanoasis/nerd-fonts/releases/download/$NERD_FONTS_VERSION/JetBrainsMono.zip"
+            "https://go.dev/dl/${GO_VERSION}.linux-amd64.tar.gz"
+            "https://go.dev/dl/${GO_VERSION}.linux-arm64.tar.gz"
+          )
+          for url in "${urls[@]}"; do
+            code=$(curl -sIL -o /dev/null -w '%{http_code}' --retry 2 --max-time 30 "$url")
+            case "$code" in 200|302) printf 'ok %s\n' "$url" ;; *) printf 'bad (%s) %s\n' "$code" "$url" >&2; exit 1 ;; esac
+          done
 
   bootstrap:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Config-only bootstrap (twice, clean HOME)
+      - name: Config-only bootstrap twice + backup/guard behavior
         env:
           HOME: ${{ runner.temp }}/home
           XDG_CONFIG_HOME: ${{ runner.temp }}/home/.config
           DOTFILES: ${{ github.workspace }}
         run: |
-          set -e
+          set -euo pipefail
           trap 'echo "::error::failed at line $LINENO: $BASH_COMMAND"' ERR
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
+          mkdir -p "$HOME" "$XDG_CONFIG_HOME/kitty" "$XDG_CONFIG_HOME/yazi"
+          echo keep > "$XDG_CONFIG_HOME/kitty/old.conf"
+          ln -s /tmp/not-dotfiles "$XDG_CONFIG_HOME/yazi"
           bash scripts/bootstrap.sh --config-only
-          bash scripts/bootstrap.sh --config-only
-          if [ ! -L "$XDG_CONFIG_HOME/tmux" ]; then
-            echo "::error::tmux not linked; HOME=$HOME XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
-            ls -la "$XDG_CONFIG_HOME" || true
-            exit 1
-          fi
+          test -L "$XDG_CONFIG_HOME/tmux"
+          test -L "$XDG_CONFIG_HOME/kitty"
+          test -f "$XDG_CONFIG_HOME/kitty/old.conf.bak-"* || ls -d "$XDG_CONFIG_HOME"/kitty.bak-* >/dev/null
+          test -L "$XDG_CONFIG_HOME/yazi"
+          ls -d "$XDG_CONFIG_HOME"/yazi.bak-* >/dev/null
+          test ! -L "$XDG_CONFIG_HOME/nvim"
           test -x "$HOME/.local/bin/ops-run"
           test -x "$HOME/.local/bin/ops-shell"
           test -f "$XDG_CONFIG_HOME/shell/welcome.zsh"
           grep -q 'purple-ops' "$HOME/.bashrc"
           grep -q 'purple-ops' "$HOME/.zshrc"
+          grep -q '.local/bin' "$HOME/.bashrc"
+          before=$(find "$XDG_CONFIG_HOME" -maxdepth 1 -name '*.bak-*' | wc -l)
+          bash scripts/bootstrap.sh --config-only
+          after=$(find "$XDG_CONFIG_HOME" -maxdepth 1 -name '*.bak-*' | wc -l)
+          test "$before" = "$after"
+          if DOTFILES="$XDG_CONFIG_HOME" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" bash scripts/bootstrap.sh --config-only; then
+            echo "expected self-link guard to fail" >&2
+            exit 1
+          fi
+
+  bootstrap-full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Full bootstrap (packages, pinned downloads, helpers)
+        env:
+          HOME: ${{ runner.temp }}/full-home
+          XDG_CONFIG_HOME: ${{ runner.temp }}/full-home/.config
+          DOTFILES: ${{ github.workspace }}
+          SKIP_SUBMODULE: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME"
+          bash scripts/bootstrap.sh --no-nvim
+          test -x "$HOME/.local/bin/nvim"
+          test -x "$HOME/.local/bin/starship"
+          test -x "$HOME/.local/bin/lazygit"
+          test -x "$HOME/.local/bin/yazi"
+          test -x "$HOME/.local/bin/ops-run"
+          test -f "$HOME/.local/share/blesh/ble.sh"
+          grep -q purple-ops "$HOME/.bashrc"

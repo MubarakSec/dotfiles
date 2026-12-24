@@ -1,0 +1,8 @@
+Upstream: https://github.com/yazi-rs/plugins (smart-enter.yazi)
+Commit:   4dc7f1b6458c2578f4494f10d468c68c1082214f (2026-09-01, "feat: types for v26.9.1")
+Tested:   Yazi v26.9.1 (dotfiles/scripts/versions.env)
+
+Local delta: `setup()` defaults to a table and `open_multi=false` so
+`require("smart-enter"):setup()` works without arguments. Upstream uses
+`opts.open_multi` directly. To update, re-vendor main.lua from upstream and
+update the commit above.

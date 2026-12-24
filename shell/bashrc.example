@@ -1,9 +1,12 @@
-# Purple Ops bashrc block.
-# scripts/bootstrap.sh appends this automatically; add it by hand otherwise.
+# Purple Ops bashrc block (bash) / zshrc block (zsh).
+# scripts/bootstrap.sh maintains this block automatically.
 # >>> purple-ops >>>
 export DOTFILES="${DOTFILES:-$HOME/.dotfiles}"
-[[ -d "$HOME/.local/go/bin" ]] && PATH="$HOME/.local/go/bin:$PATH"
+[[ -d "$HOME/.local/bin" ]] && case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
+[[ -d "$HOME/.local/go/bin" ]] && case ":$PATH:" in *":$HOME/.local/go/bin:"*) ;; *) PATH="$HOME/.local/go/bin:$PATH" ;; esac
 [[ -f "$DOTFILES/shell/purple-ops.bash" ]] && source "$DOTFILES/shell/purple-ops.bash"
 command -v starship >/dev/null 2>&1 && eval "$(starship init bash)"
 [[ -f "$HOME/.local/share/blesh/ble.sh" && -z "${BLE_VERSION-}" ]] && source "$HOME/.local/share/blesh/ble.sh"
 # <<< purple-ops <<<
+# For zsh, run autoload -Uz compinit && compinit -i and source shell/welcome.zsh too;
+# bootstrap.sh writes the matching zsh block.

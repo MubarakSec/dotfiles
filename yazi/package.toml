@@ -1,5 +1,2 @@
-# Plugin dependencies are vendored under plugins/ so the config works offline.
-# If you switch to `ya pkg install` management, declare them here instead, e.g.:
-# [[plugin.deps]]
-# use = "yazi-rs/plugins:smart-enter"
-# rev = "bbac5e7"
+# Plugins are vendored under plugins/ so the config works offline.
+# smart-enter.yazi is pinned/vendored -- see plugins/smart-enter.yazi/VENDORED.

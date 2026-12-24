@@ -1,10 +1,16 @@
-# Purple Ops shell layer.
-# Source this from ~/.bashrc; see shell/bashrc.example for the full block.
+# Purple Ops shell layer (bash and zsh).
+# Source this from ~/.bashrc / ~/.zshrc; bootstrap.sh maintains the block.
 
-export EDITOR="nvim"
-export VISUAL="nvim"
-export PAGER="less -R"
-export MANPAGER="sh -c 'col -bx | bat --language=man --plain'"
+if command -v nvim >/dev/null 2>&1; then
+    export EDITOR="${EDITOR:-nvim}"
+    export VISUAL="${VISUAL:-nvim}"
+fi
+export PAGER="${PAGER:-less -R}"
+if command -v col >/dev/null 2>&1 && command -v bat >/dev/null 2>&1; then
+    export MANPAGER="sh -c 'col -bx | bat --language=man --plain'"
+else
+    export MANPAGER="${MANPAGER:-less -R}"
+fi
 
 # Ubuntu/Debian ship fd as fdfind.
 if command -v fd >/dev/null 2>&1; then
@@ -36,13 +42,37 @@ export FZF_DEFAULT_OPTS="
   --color=marker:#6ee7b7,fg+:#e8e3f3,prompt:#c099ff,hl+:#ff5c8a
 "
 
+# fzf is only wired here when ble.sh will not own the bindings (ble.sh's
+# init.sh imports fzf itself). Fall back to the distro example script when
+# fzf is too old for --bash/--zsh.
+_ops_fzf_init() {
+    local mode="$1" init fallback
+    if [[ $mode == bash ]]; then
+        fallback=/usr/share/doc/fzf/examples/key-bindings.bash
+    else
+        fallback=/usr/share/doc/fzf/examples/key-bindings.zsh
+    fi
+    init=$(fzf "--$mode" 2>/dev/null || true)
+    if [[ -n $init ]]; then
+        eval "$init"
+    elif [[ -r $fallback ]]; then
+        # shellcheck disable=SC1090
+        source "$fallback"
+    fi
+}
+
 if [[ -n ${BASH_VERSION-} ]]; then
     command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init bash)"
-    # ble.sh brings its own fzf integration; don't load both.
-    if [[ -z ${BLE_VERSION-} ]] && command -v fzf >/dev/null 2>&1; then
-        eval "$(fzf --bash 2>/dev/null)"
+    if [[ -z ${BLE_VERSION-} && ! -f $HOME/.local/share/blesh/ble.sh ]] && command -v fzf >/dev/null 2>&1; then
+        _ops_fzf_init bash
+    fi
+elif [[ -n ${ZSH_VERSION-} ]]; then
+    command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
+    if command -v fzf >/dev/null 2>&1; then
+        _ops_fzf_init zsh
     fi
 fi
+unset -f _ops_fzf_init 2>/dev/null || true
 
 # Arabic-friendly terminal (VTE BiDi). Kitty/tmux cannot reorder mixed
 # Arabic + English text; Ptyxis handles it correctly.
@@ -53,14 +83,15 @@ arabic-term() {
 
 function y() {
     command -v yazi >/dev/null 2>&1 || { echo 'yazi is not installed' >&2; return 127; }
-    local tmp cwd=
+    local tmp cwd="" rc=0
     tmp="$(mktemp -t 'yazi-cwd.XXXXXX')" || return
-    command yazi "$@" --cwd-file="$tmp"
-    IFS= read -r -d '' cwd < "$tmp"
-    if [[ -n $cwd && $cwd != "$PWD" && -d $cwd ]]; then
+    command yazi "$@" --cwd-file="$tmp" || rc=$?
+    IFS= read -r -d '' cwd < "$tmp" || true
+    command rm -f -- "$tmp"
+    if (( rc == 0 )) && [[ -n $cwd && $cwd != "$PWD" && -d $cwd ]]; then
         builtin cd -- "$cwd" || return
     fi
-    command rm -f -- "$tmp"
+    return "$rc"
 }
 
 if command -v eza >/dev/null 2>&1; then
@@ -77,9 +108,13 @@ command -v cmus >/dev/null 2>&1 && alias music='cmus'
 command -v opsfetch >/dev/null 2>&1 && alias fetch='opsfetch'
 alias ports='ss -tulpn'
 alias listening='ss -lntup'
-alias public-ip='curl -fsS https://ifconfig.me; printf "\n"'
 alias ..='cd ..'
 alias ...='cd ../..'
+
+public-ip() {
+    command -v curl >/dev/null 2>&1 || { echo 'curl is not installed' >&2; return 127; }
+    curl -fsS https://ifconfig.me && printf '\n'
+}
 
 # Terminal workbench entry points. They mirror the tmux shortcuts and keep
 # the tools useful when invoked directly from a shell.
@@ -98,6 +133,11 @@ ff() {
 
 terminal-help() {
     local guide="${DOTFILES:-$HOME/.config}/tmux/OPS.md"
+    [[ -r $guide ]] || guide="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/OPS.md"
+    if [[ ! -r $guide ]]; then
+        echo "tmux guide not found (looked in ${DOTFILES:-$HOME/.config}/tmux/OPS.md)" >&2
+        return 1
+    fi
     if command -v glow >/dev/null 2>&1; then
         glow -p "$guide"
     else
@@ -106,7 +146,8 @@ terminal-help() {
 }
 
 keys() {
-    cat << 'EOF' | bat --paging=never --language=markdown --plain
+    local body
+    body=$(cat <<'EOF'
 # 🟣 Purple Ops Desktop Shortcuts
 
 ## Windows
@@ -149,4 +190,10 @@ keys() {
   Ctrl + Space       tmux prefix (Ctrl + b backup)
   music              Launch cmus
 EOF
+)
+    if command -v bat >/dev/null 2>&1; then
+        printf '%s\n' "$body" | bat --paging=never --language=markdown --plain
+    else
+        printf '%s\n' "$body"
+    fi
 }

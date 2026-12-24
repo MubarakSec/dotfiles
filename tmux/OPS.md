@@ -4,12 +4,10 @@ Your prefix is `Ctrl+Space`. Press it, release it, then press the action key.
 `Ctrl+b` is the backup prefix if an application or remote machine captures
 `Ctrl+Space`.
 
-For the workbench letters (`y`, `g`, `m`, and `f`), keeping `Ctrl` held also
-works.
-
 ## Start here
 
-Type `terminal-help` in any prompt to open this guide again. The same guide is
+Type `terminal-help` in a bash or zsh prompt (the shell layer is sourced by
+`scripts/bootstrap.sh` for both) to open this guide again. The same guide is
 available inside tmux with `Ctrl+Space`, then `?`.
 
 The everyday tools are:
@@ -35,11 +33,15 @@ The everyday tools are:
 
 ## Panes
 
+In Neovim, `Ctrl+h/j/k/l` moves between editor splits and tmux panes without
+the prefix. In shells and other programs those keys pass straight through
+(fzf `Ctrl+j`/`Ctrl+k`, readline, Yazi, Lazygit, btop).
+
 | Key | Action |
 |---|---|
 | `\|` | Split left/right |
 | `-` | Split top/bottom |
-| `h j k l` | Move between panes |
+| `h j k l` | Move between panes (after the prefix) |
 | `Shift+H` | Resize the active pane toward the left |
 | `Shift+J` | Resize the active pane downward |
 | `Shift+K` | Resize the active pane upward |
@@ -99,9 +101,10 @@ Type `ff` for the same picker without using tmux.
 
 ## Managing files in Yazi
 
-Start Yazi with `y`, `files`, or `Ctrl+Space`, then `y`. It opens in the
-current directory; when you press `q`, your shell follows the directory you
-were viewing.
+`Ctrl+Space`, then `y` opens Yazi in a new tmux window in the current
+directory; quitting Yazi closes that window and leaves your original shell
+where it was. The shell function `y` (or `files`) still follows the directory
+you were viewing when you quit Yazi.
 
 | Key | Action |
 |---|---|
@@ -117,7 +120,10 @@ were viewing.
 
 ## Shell
 
-- `y` browses files and changes the shell directory when you exit.
+These commands are provided in bash and zsh by `shell/purple-ops.bash`:
+
+- `y` (prompt function) browses files and changes the shell directory when
+  you exit; tmux `prefix + y` opens a separate Yazi window instead.
 - `z name` jumps to a frequently used directory.
 - `zi` interactively chooses a directory.
 - `ll` shows a detailed Git-aware listing.
@@ -128,3 +134,9 @@ were viewing.
 - `ports` and `listening` show local network listeners.
 
 The status bar turns amber while tmux is waiting for an action after the prefix.
+
+## Plugins and tmux version
+
+This config is intentionally plugin-free (no TPM, resurrect, or continuum)
+and targets tmux 3.2 or newer. Keep long-lived sessions via detach/reattach;
+nothing persists pane contents across a reboot.

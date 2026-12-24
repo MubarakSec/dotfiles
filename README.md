@@ -13,10 +13,12 @@ pixels.
 | `nvim` | `~/.config/nvim` | Submodule: [MubarakSec/nvim-config](https://github.com/MubarakSec/nvim-config) |
 | `yazi/` | `~/.config/yazi` | File manager theme/keymap/plugin |
 | `lazygit/` | `~/.config/lazygit` | Git TUI theme |
-| `cmus/` | `~/.config/cmus` | Music player theme |
+| `cmus/` | `~/.config/cmus/{rc,purple-ops.theme}` | Music player config/theme (runtime state stays out of the repo) |
 | `starship.toml` | `~/.config/starship.toml` | Prompt |
 | `bat/` | `~/.config/bat` | Syntax-highlighting theme for `bat`/man/fzf previews |
-| `shell/` | `~/.config/shell` | `purple-ops.bash`, `welcome.zsh`, `tips.txt`, `bashrc.example` |
+| `btop/` | `~/.config/btop` | System monitor config/theme (purple-ops) |
+| `shell/` | `~/.config/shell` | Shared bash/zsh layer `purple-ops.bash`, `welcome.zsh`, `tips.txt`, `bashrc.example` |
+| `blesh/` | `~/.config/blesh` | ble.sh integration (fzf via ble, catppuccin faces) |
 | `terminal-art/` | `~/.config/terminal-art` | Shell welcome art rotation |
 | `environment.d/` | `~/.config/environment.d` | Login environment (Qt, GTK) |
 | `mpv/` | `~/.config/mpv` | Video player defaults |
@@ -66,18 +68,22 @@ What is pinned:
 
 - Every downloaded tool has an exact version in `scripts/versions.env`.
 - The Neovim config is a submodule commit.
-- Yazi's `smart-enter` plugin is vendored.
-- Bootstrap is idempotent: CI runs `--config-only` twice on a clean HOME.
-- Configs are linted (`bash -n`, shellcheck, Python syntax, tmux parse).
+- Yazi's `smart-enter` plugin is vendored with provenance in `VENDORED`.
+- Bootstrap is idempotent: CI runs `--config-only` twice on a clean HOME,
+  including backup of pre-existing config paths.
+- Configs are linted (`bash -n`, shellcheck on all helpers, Python syntax,
+  tmux 3.2 parse check).
 
 Known limits:
 
 - apt package versions come from the distro, not this repo.
 - Neovim plugins/LSPs and npm globals install from their own upstream
   lockfiles at setup time.
-- Machine-specific pieces stay local: Yazi's personal `g-*` shortcuts, the
-  TryHackMe `.ovpn` profile (`THM_OVPN`), display config.
+- Machine-specific pieces stay local: Yazi's personal `g-*` shortcuts (add a
+  local override), the TryHackMe `.ovpn` profile (`THM_OVPN`), display config.
 - Release assets are pinned by version, not checksum.
+- fzf versions without `--bash/--zsh` fall back to the distro example scripts.
+- tmux config requires tmux 3.2+; no TPM/plugins are used.
 
 ## Helper scripts
 
@@ -94,11 +100,14 @@ outside this repo.
 
 ## Keybindings
 
-- tmux prefix: `Ctrl+Space` (backup `Ctrl+b`)
-- `prefix + ?`: the full guide (`tmux/OPS.md`)
+- tmux prefix: `Ctrl+Space` (backup `Ctrl+b`); guide at `prefix + ?`
 - `prefix + y/g/m/f/e`: files, git, monitor, find, explorer
 - `prefix + v/D`: VPN toggle, ops dashboard
+- In Neovim, `Ctrl+h/j/k/l` moves across splits and tmux panes; shells keep
+  those keys (fzf/readline/Yazi work normally)
 - Kitty: `Ctrl+Shift+0` reset font, `Ctrl+Shift+R` toggle 16.5pt
+- The same shell functions (`y`, `ff`, `terminal-help`, `keys`, aliases) load
+  in both bash and zsh
 
 ## Validating changes
 

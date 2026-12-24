@@ -15,8 +15,11 @@ exe="$HOME/.local/bin/$helper"
 if [[ -x $exe ]]; then
     exec "$exe" "$@"
 fi
+if command -v "$helper" >/dev/null 2>&1; then
+    exec "$helper" "$@"
+fi
 
-msg="$helper is not installed (expected at $exe)"
+msg="$helper is not installed (expected at $exe or on PATH)"
 if [[ -n ${TMUX-} ]] && command -v tmux >/dev/null 2>&1; then
     tmux display-message "$msg"
 else

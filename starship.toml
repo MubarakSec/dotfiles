@@ -1,10 +1,11 @@
 # Purple Ops prompt — show context and state, not decoration.
-command_timeout = 2000
+command_timeout = 300
 scan_timeout = 30
 add_newline = true
 palette = "purple_ops"
+right_format = "$time$battery$memory_usage"
 format = """
-$os$username$hostname$directory$git_branch$git_status$python$nodejs$rust$golang$docker_context$fill$sudo$status$cmd_duration$jobs$memory_usage$battery$time
+$os$username$hostname$directory$git_branch$git_status$python$nodejs$rust$golang$docker_context$sudo$status$cmd_duration$jobs
 $line_break$character"""
 
 [palettes.purple_ops]
@@ -49,13 +50,12 @@ format = "[$symbol$branch(:$remote_branch)]($style) "
 
 [git_status]
 style = "bold pink"
+ignore_submodules = true
 format = "([$all_status$ahead_behind]($style) )"
 
 [git_metrics]
 disabled = true
 
-[fill]
-symbol = " "
 
 [cmd_duration]
 min_time = 1500
@@ -71,7 +71,7 @@ format = "[$symbol$number]($style) "
 disabled = false
 symbol = " "
 style = "bold amber"
-format = "[$symbol]($style)"
+format = "[$symbol]($style) "
 
 [status]
 disabled = false
@@ -102,31 +102,35 @@ style = "bold pink"
 disabled = false
 time_format = "%H:%M"
 style = "muted"
-format = "[ $time]($style)"
+format = "[ $time ]($style)"
 
 [python]
 symbol = " "
 style = "bold amber"
 format = "[$symbol($virtualenv )($version)]($style) "
 detect_files = ["pyproject.toml", "requirements.txt", ".python-version", "setup.py", "Pipfile"]
+detect_extensions = []
 
 [nodejs]
 symbol = " "
 style = "bold green"
 format = "[$symbol$version]($style) "
 detect_files = ["package.json", ".nvmrc"]
+detect_extensions = []
 
 [rust]
 symbol = " "
 style = "bold pink"
 format = "[$symbol$version]($style) "
 detect_files = ["Cargo.toml"]
+detect_extensions = []
 
 [golang]
 symbol = " "
 style = "bold cyan"
 format = "[$symbol$version]($style) "
 detect_files = ["go.mod"]
+detect_extensions = []
 
 [docker_context]
 symbol = " "

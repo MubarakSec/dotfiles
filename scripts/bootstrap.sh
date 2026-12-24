@@ -6,12 +6,6 @@ set -euo pipefail
 # Installs the workstation tools, clones the dotfiles, links them into
 # ~/.config and wires up the shell.
 #
-# Usage:
-#   ./scripts/bootstrap.sh [--no-packages] [--no-nvim] [--config-only]
-#   REPO_URL=git@github.com:MubarakSec/dotfiles.git ./scripts/bootstrap.sh
-#
-#   --config-only  only clone/link configs, install helpers and shell blocks
-#
 # Versions are pinned in scripts/versions.env.
 # Nothing is written outside $HOME except apt packages.
 
@@ -28,25 +22,54 @@ INSTALL_PACKAGES=1
 SETUP_NVIM=1
 CONFIG_ONLY=0
 
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/bootstrap.sh [--no-packages] [--no-nvim] [--config-only]
+       REPO_URL=git@github.com:MubarakSec/dotfiles.git ./scripts/bootstrap.sh
+
+  --no-packages  skip apt installs and Nerd Font
+  --no-nvim      skip headless Lazy/Mason/Treesitter setup
+  --config-only  only clone/link configs, install helpers and shell blocks
+
+Versions are pinned in scripts/versions.env.
+EOF
+}
+
 for arg in "$@"; do
   case "$arg" in
     --no-packages) INSTALL_PACKAGES=0 ;;
     --no-nvim) SETUP_NVIM=0 ;;
     --config-only) CONFIG_ONLY=1; INSTALL_PACKAGES=0; SETUP_NVIM=0 ;;
-    -h|--help) sed -n '4,20p' "$0"; exit 0 ;;
-    *) echo "unknown option: $arg" >&2; exit 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown option: $arg" >&2; usage >&2; exit 2 ;;
   esac
 done
 
 log()  { printf '  ■ %s\n' "$*"; }
 warn() { printf '  ! %s\n' "$*" >&2; }
+die()  { printf 'bootstrap: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+trap 'printf "bootstrap: failed at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
+
+resolve_path() {
+  if command -v realpath >/dev/null 2>&1; then
+    realpath -m -- "$1"
+  else
+    python3 -c 'import os,sys; print(os.path.realpath(os.path.abspath(sys.argv[1])))' "$1"
+  fi
+}
+
+# Linking a config repo that lives at ~/.config would replace each config
+# directory with a symlink back to itself.
+[[ $(resolve_path "$DOTFILES") != "$(resolve_path "$CONFIG_DIR")" ]] || die \
+  "DOTFILES and XDG_CONFIG_HOME resolve to the same directory: $DOTFILES. Clone the repo somewhere else (e.g. ~/.dotfiles)."
+
 require_platform() {
-  [[ $(uname -s) == Linux ]] || { echo "This bootstrap supports Linux only." >&2; exit 1; }
+  [[ $(uname -s) == Linux ]] || die "This bootstrap supports Linux only."
   case "$(uname -m)" in
     x86_64|aarch64) ;;
-    *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+    *) die "Unsupported architecture: $(uname -m)" ;;
   esac
 }
 
@@ -72,23 +95,38 @@ install_nerd_font() {
 }
 
 install_packages() {
+  if ! have apt-get; then
+    warn "apt-get not found; skipping system packages"
+    return 0
+  fi
+  if [[ $(id -u) -ne 0 ]] && ! have sudo; then
+    warn "sudo not available; skipping system packages"
+    return 0
+  fi
   log "system packages"
-  sudo_cmd apt-get update -qq
-  sudo_cmd apt-get install -y -qq \
-    curl git ca-certificates build-essential pkg-config unzip \
-    ripgrep kitty tmux
+  if ! sudo_cmd apt-get update -qq; then
+    warn "apt-get update failed; continuing with existing package lists"
+  fi
   local pkg
-  for pkg in fd-find fzf eza bat zoxide btop cmus zsh \
-             wl-clipboard openvpn glow fonts-noto-core; do
+  for pkg in curl git ca-certificates build-essential pkg-config unzip \
+             ripgrep kitty tmux fd-find fzf eza bat zoxide btop cmus zsh \
+             wl-clipboard openvpn glow fonts-noto-core fonts-hosny-amiri fonts-dejavu-core; do
     sudo_cmd apt-get install -y -qq "$pkg" || warn "apt package unavailable: $pkg"
   done
+  install_nerd_font
+}
+
+# Ubuntu/Debian install fd as fdfind and bat as batcat.
+link_ubuntu_binaries() {
   mkdir -p "$LOCAL_BIN"
-  # Ubuntu/Debian install fd as fdfind.
   if ! have fd && have fdfind; then
     ln -sfn "$(command -v fdfind)" "$LOCAL_BIN/fd"
     log "linked fdfind -> $LOCAL_BIN/fd"
   fi
-  install_nerd_font
+  if ! have bat && have batcat; then
+    ln -sfn "$(command -v batcat)" "$LOCAL_BIN/bat"
+    log "linked batcat -> $LOCAL_BIN/bat"
+  fi
 }
 
 install_nvim() {
@@ -111,26 +149,40 @@ install_node() {
   log "node $NODE_VERSION (nvm $NVM_VERSION)"
   export NVM_DIR="$HOME/.nvm"
   if [[ ! -s $NVM_DIR/nvm.sh ]]; then
-    curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | bash
+    # Keep nvm's installer from editing shell startup files; bootstrap owns
+    # the managed shell block instead.
+    curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | PROFILE=/dev/null bash
   fi
+  set +u
   # shellcheck disable=SC1091
   . "$NVM_DIR/nvm.sh"
   nvm install "$NODE_VERSION"
   nvm use "$NODE_VERSION"
+  nvm alias default "$NODE_VERSION"
   npm install -g neovim prettier
+  set -u
 }
 
 install_go() {
   log "go $GO_VERSION"
-  local go_arch
+  local go_arch tmp prev="$HOME/.local/go.prev"
   case "$(uname -m)" in
     x86_64) go_arch=amd64 ;;
     aarch64) go_arch=arm64 ;;
   esac
-  rm -rf "$HOME/.local/go"
-  mkdir -p "$HOME/.local/go"
-  curl -fsSL "https://go.dev/dl/${GO_VERSION}.linux-${go_arch}.tar.gz" \
-    | tar xzf - -C "$HOME/.local/go" --strip-components=1
+  tmp=$(mktemp -d)
+  # Download and extract completely before touching the installed Go.
+  curl -fsSL "https://go.dev/dl/${GO_VERSION}.linux-${go_arch}.tar.gz" -o "$tmp/go.tar.gz"
+  tar xzf "$tmp/go.tar.gz" -C "$tmp"
+  mkdir -p "$HOME/.local"
+  rm -rf -- "$prev"
+  if [[ -e $HOME/.local/go ]]; then mv "$HOME/.local/go" "$prev"; fi
+  if ! mv "$tmp/go" "$HOME/.local/go"; then
+    [[ -e $prev ]] && mv "$prev" "$HOME/.local/go"
+    rm -rf -- "$tmp"
+    die "could not install Go into $HOME/.local/go"
+  fi
+  rm -rf -- "$prev" "$tmp"
   export PATH="$HOME/.local/go/bin:$PATH"
 }
 
@@ -164,13 +216,16 @@ install_starship() {
 
 install_lazygit() {
   log "lazygit $LAZYGIT_VERSION"
-  local lg_arch
+  local lg_arch tmp
   case "$(uname -m)" in
     x86_64) lg_arch=x86_64 ;;
     aarch64) lg_arch=arm64 ;;
   esac
+  tmp=$(mktemp -d)
   curl -fsSL "https://github.com/jesseduffield/lazygit/releases/download/$LAZYGIT_VERSION/lazygit_${LAZYGIT_VERSION#v}_Linux_${lg_arch}.tar.gz" \
-    | tar xzf - -C "$LOCAL_BIN" lazygit
+    | tar xzf - -C "$tmp" lazygit
+  install -m755 "$tmp/lazygit" "$LOCAL_BIN/lazygit"
+  rm -rf "$tmp"
 }
 
 install_yazi() {
@@ -191,8 +246,22 @@ install_yazi() {
 install_ble() {
   log "ble.sh $BLE_VERSION"
   local dest="$LOCAL_SHARE/blesh"
+  mkdir -p "$LOCAL_SHARE"
   if [[ ! -d $dest/.git ]]; then
+    # Replace an unmanaged/nightly copy with the pinned checkout.
+    if [[ -e $dest ]]; then
+      mv "$dest" "$dest.bak-$(date +%Y%m%d%H%M%S)"
+    fi
     git clone --recursive --branch "$BLE_VERSION" --depth 1 https://github.com/akinomyoga/ble.sh "$dest"
+  else
+    local current
+    current=$(git -C "$dest" describe --tags --exact-match 2>/dev/null || true)
+    if [[ $current != "$BLE_VERSION" ]]; then
+      log "updating ble.sh ($current -> $BLE_VERSION)"
+      git -C "$dest" fetch --tags --force origin "refs/tags/$BLE_VERSION:refs/tags/$BLE_VERSION" || git -C "$dest" fetch --tags --force
+      git -C "$dest" checkout -q -f --detach "$BLE_VERSION"
+      git -C "$dest" submodule update --init --recursive --depth 1
+    fi
   fi
   make -C "$dest" install PREFIX="$HOME/.local"
 }
@@ -200,17 +269,48 @@ install_ble() {
 install_dotfiles() {
   log "dotfiles -> $DOTFILES"
   if [[ -d $DOTFILES/.git ]]; then
-    git -C "$DOTFILES" pull --ff-only || warn "could not fast-forward $DOTFILES"
+    if git -C "$DOTFILES" symbolic-ref -q HEAD >/dev/null; then
+      git -C "$DOTFILES" pull --ff-only || die "could not fast-forward $DOTFILES; fix it before linking stale configs"
+    else
+      warn "detached HEAD in $DOTFILES; skipping pull"
+    fi
   else
+    mkdir -p "$(dirname -- "$DOTFILES")"
     git clone "$REPO_URL" "$DOTFILES"
   fi
-  if [[ $CONFIG_ONLY -eq 0 ]]; then
+  if [[ $CONFIG_ONLY -eq 0 && ${SKIP_SUBMODULE:-0} != 1 ]]; then
     # Use HTTPS for submodules even if .gitmodules says SSH, so a fresh clone
     # works without keys. Push access is unaffected.
     git -C "$DOTFILES" -c 'url.https://github.com/.insteadOf=git@github.com:' \
-      submodule update --init --recursive \
-      || warn "submodule update failed; check access to the nvim config repo"
+      submodule update --init --recursive || die "submodule update failed; check access to the nvim config repo"
   fi
+}
+
+# ~/.config/cmus holds runtime state (autosave, library, playlists), so link
+# only the tracked config files instead of the whole directory.
+link_cmus() {
+  local src="$DOTFILES/cmus" dest="$CONFIG_DIR/cmus" file
+  [[ -d $src ]] || return 0
+  if [[ -L $dest ]]; then
+    rm -f -- "$dest"
+  elif [[ -e $dest && ! -d $dest ]]; then
+    mv "$dest" "$dest.bak-$(date +%Y%m%d%H%M%S)"
+  fi
+  mkdir -p "$dest"
+  local name link backup
+  for file in "$src"/*; do
+    [[ -f $file ]] || continue
+    name=$(basename -- "$file")
+    link="$dest/$name"
+    if [[ -L $link ]]; then
+      rm -f -- "$link"
+    elif [[ -e $link ]]; then
+      backup="$link.bak-$(date +%Y%m%d%H%M%S)"
+      mv "$link" "$backup"
+      log "backed up $link -> $backup"
+    fi
+    ln -sfn "$file" "$link"
+  done
 }
 
 link_configs() {
@@ -223,7 +323,19 @@ link_configs() {
       scripts|README.md|LICENSE|.github) continue ;;
     esac
     target="$CONFIG_DIR/$name"
-    if [[ -e $target && ! -L $target ]]; then
+    if [[ $name == nvim && ! -e $entry/init.lua ]]; then
+      warn "nvim submodule is empty; skipping $target"
+      continue
+    fi
+    [[ $name == cmus ]] && { link_cmus; continue; }
+    if [[ -L $target ]]; then
+      if [[ $(resolve_path "$target") == "$(resolve_path "$entry")" ]]; then
+        continue
+      fi
+      backup="$target.bak-$(date +%Y%m%d%H%M%S)"
+      mv "$target" "$backup"
+      log "backed up $target -> $backup"
+    elif [[ -e $target ]]; then
       backup="$target.bak-$(date +%Y%m%d%H%M%S)"
       mv "$target" "$backup"
       log "backed up $target -> $backup"
@@ -244,55 +356,92 @@ install_helpers() {
 
 rebuild_bat_cache() {
   # bat caches theme metadata; a new .tmTheme is invisible until this runs.
-  if have bat; then
-    bat cache --build >/dev/null 2>&1 || true
-  elif have batcat; then
-    batcat cache --build >/dev/null 2>&1 || true
+  local bat_bin=
+  if have bat; then bat_bin=bat; elif have batcat; then bat_bin=batcat; fi
+  [[ -n $bat_bin ]] || { warn "bat not installed; skipping theme cache"; return 0; }
+  if ! "$bat_bin" cache --build >/dev/null 2>&1; then
+    warn "bat cache build failed; purple-ops theme is unavailable"
+    return 1
+  fi
+  if ! "$bat_bin" --list-themes 2>/dev/null | grep -qx purple-ops; then
+    warn "purple-ops bat theme is not in the cache after rebuild"
+    return 1
   fi
 }
 
 check_helpers() {
   local name missing=()
-  for name in kitty-workspace tmux-fuzzy-open tmux-lazygit tmux-explorer-toggle tmux-explorer-pane ops-dashboard thm-vpn; do
+  for name in kitty-workspace tmux-fuzzy-open tmux-lazygit tmux-explorer-toggle \
+              tmux-explorer-pane ops-dashboard thm-vpn opsfetch ops-run ops-shell; do
     [[ -x $LOCAL_BIN/$name ]] || missing+=("$name")
   done
   if ((${#missing[@]})); then
-    warn "not installed: ${missing[*]}"
-    warn "re-run scripts/bootstrap.sh (or copy scripts/bin/* into ~/.local/bin)"
+    die "helper scripts missing from $LOCAL_BIN: ${missing[*]}"
   fi
+}
+
+# Replace the managed block between markers (or append it on first run).
+write_rc_block() {
+  local rc="$1" body="$2" tmp
+  touch "$rc"
+  tmp=$(mktemp)
+  awk -v start="# >>> purple-ops >>>" -v end="# <<< purple-ops <<<" '
+    $0 == start { skip = 1; next }
+    $0 == end { skip = 0; next }
+    !skip { print }
+  ' "$rc" > "$tmp"
+  {
+    printf '\n# >>> purple-ops >>>\n'
+    printf '%s\n' "$body"
+    printf '# <<< purple-ops <<<\n'
+  } >> "$tmp"
+  if [[ -e $rc ]]; then
+    chmod --reference="$rc" "$tmp"
+  else
+    chmod 0644 "$tmp"
+  fi
+  mv "$tmp" "$rc"
 }
 
 install_shell() {
   local marker="# >>> purple-ops >>>" bashrc="$HOME/.bashrc" zshrc="$HOME/.zshrc"
-
+  local bash_body zsh_body
+  # shellcheck disable=SC2016
+  bash_body=$(cat <<EOF
+export DOTFILES="\${DOTFILES:-$DOTFILES}"
+[[ -d "\$HOME/.local/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/bin:"*) ;; *) PATH="\$HOME/.local/bin:\$PATH" ;; esac
+[[ -d "\$HOME/.local/go/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/go/bin:"*) ;; *) PATH="\$HOME/.local/go/bin:\$PATH" ;; esac
+if [[ -s "\$HOME/.nvm/nvm.sh" ]]; then export NVM_DIR="\$HOME/.nvm"; source "\$NVM_DIR/nvm.sh"; fi
+[[ -f "\$DOTFILES/shell/purple-ops.bash" ]] && source "\$DOTFILES/shell/purple-ops.bash"
+command -v starship >/dev/null 2>&1 && eval "\$(starship init bash)"
+[[ -f "\$HOME/.local/share/blesh/ble.sh" && -z "\${BLE_VERSION-}" ]] && source "\$HOME/.local/share/blesh/ble.sh"
+EOF
+)
+  # shellcheck disable=SC2016
+  zsh_body=$(cat <<EOF
+export DOTFILES="\${DOTFILES:-$DOTFILES}"
+[[ -d "\$HOME/.local/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/bin:"*) ;; *) PATH="\$HOME/.local/bin:\$PATH" ;; esac
+[[ -d "\$HOME/.local/go/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/go/bin:"*) ;; *) PATH="\$HOME/.local/go/bin:\$PATH" ;; esac
+[[ -s "\$HOME/.nvm/nvm.sh" ]] && export NVM_DIR="\$HOME/.nvm" && source "\$NVM_DIR/nvm.sh"
+autoload -Uz compinit && compinit -i
+[[ -f "\$DOTFILES/shell/purple-ops.bash" ]] && source "\$DOTFILES/shell/purple-ops.bash"
+[[ -f "\$DOTFILES/shell/welcome.zsh" ]] && source "\$DOTFILES/shell/welcome.zsh"
+command -v starship >/dev/null 2>&1 && eval "\$(starship init zsh)"
+EOF
+)
   if ! grep -qF "$marker" "$bashrc" 2>/dev/null; then
     log "adding Purple Ops block to $bashrc"
-    # shellcheck disable=SC2016
-    {
-      printf '\n%s\n' "$marker"
-      printf 'export DOTFILES="${DOTFILES:-%s}"\n' "$DOTFILES"
-      printf '[[ -d "$HOME/.local/go/bin" ]] && PATH="$HOME/.local/go/bin:$PATH"\n'
-      printf '[[ -f "$DOTFILES/shell/purple-ops.bash" ]] && source "$DOTFILES/shell/purple-ops.bash"\n'
-      printf 'command -v starship >/dev/null 2>&1 && eval "$(starship init bash)"\n'
-      printf '[[ -f "$HOME/.local/share/blesh/ble.sh" && -z "${BLE_VERSION-}" ]] && source "$HOME/.local/share/blesh/ble.sh"\n'
-      printf '%s\n' "# <<< purple-ops <<<"
-    } >> "$bashrc"
+  else
+    log "refreshing Purple Ops block in $bashrc"
   fi
+  write_rc_block "$bashrc" "$bash_body"
 
   if ! grep -qF "$marker" "$zshrc" 2>/dev/null; then
     log "adding Purple Ops block to $zshrc"
-    # shellcheck disable=SC2016
-    {
-      printf '\n%s\n' "$marker"
-      printf 'export DOTFILES="${DOTFILES:-%s}"\n' "$DOTFILES"
-      printf '[[ -d "$HOME/.local/go/bin" ]] && PATH="$HOME/.local/go/bin:$PATH"\n'
-      printf '[[ -f "$DOTFILES/shell/welcome.zsh" ]] && source "$DOTFILES/shell/welcome.zsh"\n'
-      printf 'command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"\n'
-      printf 'command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"\n'
-      printf 'command -v fzf >/dev/null 2>&1 && source <(fzf --zsh 2>/dev/null)\n'
-      printf '%s\n' "# <<< purple-ops <<<"
-    } >> "$zshrc"
+  else
+    log "refreshing Purple Ops block in $zshrc"
   fi
+  write_rc_block "$zshrc" "$zsh_body"
 }
 
 setup_nvim() {
@@ -302,8 +451,8 @@ setup_nvim() {
     return
   fi
   timeout 300 nvim --headless "+Lazy! sync" +qa 2>/dev/null || warn "Lazy sync failed; run :Lazy sync in nvim"
-  timeout 300 nvim --headless "+MasonInstall lua-language-server stylua eslint-lsp typescript-language-server" +qa 2>/dev/null \
-    || warn "Mason install failed; run :Mason in nvim"
+  timeout 300 nvim --headless "+MasonToolsInstall" +qa 2>/dev/null \
+    || warn "Mason tool install failed; run :MasonToolsInstall in nvim"
   timeout 300 nvim --headless "+TSUpdateSync" +qa 2>/dev/null || warn "Treesitter update failed; run :TSUpdate in nvim"
 }
 
@@ -325,6 +474,7 @@ fi
 install_dotfiles
 link_configs
 install_helpers
+link_ubuntu_binaries
 rebuild_bat_cache
 check_helpers
 install_shell
