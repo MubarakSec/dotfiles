@@ -412,10 +412,13 @@ export DOTFILES="\${DOTFILES:-$DOTFILES}"
 [[ -d "\$HOME/.local/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/bin:"*) ;; *) PATH="\$HOME/.local/bin:\$PATH" ;; esac
 [[ -d "\$HOME/.local/go/bin" ]] && case ":\$PATH:" in *":\$HOME/.local/go/bin:"*) ;; *) PATH="\$HOME/.local/go/bin:\$PATH" ;; esac
 if [[ -s "\$HOME/.nvm/nvm.sh" ]]; then export NVM_DIR="\$HOME/.nvm"; source "\$NVM_DIR/nvm.sh"; fi
+if [[ -f "\$HOME/.local/share/blesh/ble.sh" && -z "\${BLE_VERSION-}" ]]; then source -- "\$HOME/.local/share/blesh/ble.sh" --attach=none; fi
 [[ -f "\$DOTFILES/shell/purple-ops.bash" ]] && source "\$DOTFILES/shell/purple-ops.bash"
 command -v starship >/dev/null 2>&1 && eval "\$(starship init bash)"
-[[ -f "\$HOME/.local/share/blesh/ble.sh" && -z "\${BLE_VERSION-}" ]] && source "\$HOME/.local/share/blesh/ble.sh"
-[[ -n "\${BLE_VERSION-}" && -r "\$HOME/.config/blesh/init.sh" ]] && source "\$HOME/.config/blesh/init.sh"
+if [[ -n "\${BLE_VERSION-}" ]]; then
+    [[ -r "\$HOME/.config/blesh/init.sh" ]] && source "\$HOME/.config/blesh/init.sh"
+    [[ -z "\${BLE_ATTACHED-}" ]] && ble-attach
+fi
 EOF
 )
   # shellcheck disable=SC2016
