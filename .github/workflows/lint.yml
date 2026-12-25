@@ -85,6 +85,7 @@ jobs:
           grep -q 'purple-ops' "$HOME/.bashrc"
           grep -q 'purple-ops' "$HOME/.zshrc"
           grep -q '.local/bin' "$HOME/.bashrc"
+          grep -q '.config/blesh/init.sh' "$HOME/.bashrc"
           before=$(find "$XDG_CONFIG_HOME" -maxdepth 1 -name '*.bak-*' | wc -l)
           bash scripts/bootstrap.sh --config-only
           after=$(find "$XDG_CONFIG_HOME" -maxdepth 1 -name '*.bak-*' | wc -l)

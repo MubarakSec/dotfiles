@@ -415,6 +415,7 @@ if [[ -s "\$HOME/.nvm/nvm.sh" ]]; then export NVM_DIR="\$HOME/.nvm"; source "\$N
 [[ -f "\$DOTFILES/shell/purple-ops.bash" ]] && source "\$DOTFILES/shell/purple-ops.bash"
 command -v starship >/dev/null 2>&1 && eval "\$(starship init bash)"
 [[ -f "\$HOME/.local/share/blesh/ble.sh" && -z "\${BLE_VERSION-}" ]] && source "\$HOME/.local/share/blesh/ble.sh"
+[[ -n "\${BLE_VERSION-}" && -r "\$HOME/.config/blesh/init.sh" ]] && source "\$HOME/.config/blesh/init.sh"
 EOF
 )
   # shellcheck disable=SC2016
